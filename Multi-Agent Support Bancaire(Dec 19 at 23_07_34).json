@@ -1,0 +1,260 @@
+{
+  "updatedAt": "2025-12-19T22:07:34.000Z",
+  "createdAt": "2025-12-15T19:44:56.024Z",
+  "id": "Pp1saCQYbbYI7e0f",
+  "name": "Multi-Agent Support Bancaire",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -432,
+        -16
+      ],
+      "id": "a6e21184-ea51-4d6f-a7de-b9946aa5eb91",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"model\": \"llama-3.1-8b-instant\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"Tu es l'agent de TRI bancaire. Réponds uniquement en JSON avec : 'categorie' (CARTE, VIREMENT, SOLDE) et 'priorite' (1-5).\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"=\"\n    }\n  ],\n  \"response_format\": { \"type\": \"json_object\" }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -160,
+        -16
+      ],
+      "id": "82c4be6b-d25c-4e95-9871-a22847293b42",
+      "name": "Le Classificateur ",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "BlL3uUGY4DJECRbl",
+          "name": "Header Auth account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "=json",
+        "bodyParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"Tu es un conseiller bancaire expert.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"{\\n  \\\"categorie\\\": \\\"CARTE\\\",\\n   \\\"priorite\\\": 3\\n}\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        192,
+        -16
+      ],
+      "id": "9159fb6b-4c80-4d9e-8439-650c77dccd1c",
+      "name": "L'Expert Bancaire",
+      "retryOnFail": false,
+      "executeOnce": false,
+      "alwaysOutputData": false,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "BlL3uUGY4DJECRbl",
+          "name": "Header Auth account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"Tu es un contrôleur qualité bancaire. Ta mission est de vérifier la réponse de l'expert. Si elle est polie et exacte, renvoie-la telle quelle. Si elle contient une erreur, corrige-la.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": {{ JSON.stringify($json.choices[0].message.content) }}\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        512,
+        -16
+      ],
+      "id": "615f3c0d-c3a3-4021-98d9-3ab51ba3c6a5",
+      "name": "Le Reviewer (Contrôleur Qualité)",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "BlL3uUGY4DJECRbl",
+          "name": "Header Auth account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "fatimajrad375@gmail.com",
+        "toEmail": "fatimajrad27@gmail.com",
+        "subject": "Réponse de votre conseiller bancaire",
+        "emailFormat": "=text",
+        "text": "=={{ $json.choices[0].message.content }}",
+        "options": {
+          "allowUnauthorizedCerts": true
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        784,
+        -16
+      ],
+      "id": "e472a386-ca81-4cff-8153-f79ab30f2c77",
+      "name": "Send email",
+      "webhookId": "c9cc1ee8-8584-4bd6-a23b-9a6d5da7f6ca",
+      "alwaysOutputData": false,
+      "executeOnce": false,
+      "retryOnFail": false,
+      "notesInFlow": false,
+      "credentials": {
+        "smtp": {
+          "id": "UTNslPwmkNRjC6x2",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Le Classificateur ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Le Classificateur ": {
+      "main": [
+        [
+          {
+            "node": "L'Expert Bancaire",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "L'Expert Bancaire": {
+      "main": [
+        [
+          {
+            "node": "Le Reviewer (Contrôleur Qualité)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Le Reviewer (Contrôleur Qualité)": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {},
+  "versionId": "bbcf48d3-d0f7-4b41-a743-a877dc4ee03a",
+  "activeVersionId": null,
+  "versionCounter": 4,
+  "triggerCount": 0,
+  "shared": [
+    {
+      "updatedAt": "2025-12-15T19:44:56.045Z",
+      "createdAt": "2025-12-15T19:44:56.045Z",
+      "role": "workflow:owner",
+      "workflowId": "Pp1saCQYbbYI7e0f",
+      "projectId": "2d2zJCbfpCi22dEQ",
+      "project": {
+        "updatedAt": "2025-12-06T10:35:36.730Z",
+        "createdAt": "2025-12-06T10:34:44.322Z",
+        "id": "2d2zJCbfpCi22dEQ",
+        "name": "FATIMA Jrad <fatimajrad27@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "projectRelations": [
+          {
+            "updatedAt": "2025-12-06T10:34:44.322Z",
+            "createdAt": "2025-12-06T10:34:44.322Z",
+            "userId": "286ed341-8233-4df8-a61c-23812d77573b",
+            "projectId": "2d2zJCbfpCi22dEQ",
+            "user": {
+              "updatedAt": "2025-12-20T10:11:23.000Z",
+              "createdAt": "2025-12-06T10:34:43.291Z",
+              "id": "286ed341-8233-4df8-a61c-23812d77573b",
+              "email": "fatimajrad27@gmail.com",
+              "firstName": "FATIMA",
+              "lastName": "Jrad",
+              "personalizationAnswers": {
+                "version": "v4",
+                "personalization_survey_submitted_at": "2025-12-06T10:36:27.504Z",
+                "personalization_survey_n8n_version": "1.122.5",
+                "companySize": "1000+",
+                "companyType": "education",
+                "role": "data-science",
+                "reportedSource": "google"
+              },
+              "settings": {
+                "userActivated": false,
+                "easyAIWorkflowOnboarded": true
+              },
+              "disabled": false,
+              "mfaEnabled": false,
+              "lastActiveAt": "2025-12-20",
+              "isPending": false
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "tags": [],
+  "parentFolder": null,
+  "scopes": [
+    "workflow:create",
+    "workflow:delete",
+    "workflow:execute",
+    "workflow:list",
+    "workflow:move",
+    "workflow:read",
+    "workflow:share",
+    "workflow:update"
+  ]
+}
